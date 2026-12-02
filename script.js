@@ -29,7 +29,7 @@ function getGeodesicPoints(lat1, lon1, lat2, lon2, steps = 40) {
 function getAltColor(alt) {
   if (alt < 1000) return '#ffffff';
   if (alt < 10000) return '#00ffff';
-  if (alt < 20000) return '#00d2ff'; // Изменено на синий
+  if (alt < 20000) return '#00d2ff';
   if (alt < 30000) return '#ffff00';
   return '#ff4500';
 }
@@ -470,3 +470,181 @@ function open3DView(pilot) {
 document.getElementById('close-3d-btn').addEventListener('click', function() {
   document.getElementById('viewer3d-modal').classList.remove('active');
 });
+
+// ==== 4. МОДУЛЬ АВИАПАРКА (3D + АДМИНКА + КАБИНА) ====
+(function() {
+  // База данных флота
+  const defaultFleet = [
+    {
+      id: "RA-79001",
+      model: "Boeing 737-800",
+      modelFile: "models/b738.glb", 
+      cockpitFile: "models/b738_cpt.glb", // Путь к кабине
+      location: "UUDD (Домодедово), стоянка 76",
+      status: "Готов к вылету",
+      statusCode: "ready"
+    }
+  ];
+
+  // Загрузка/сохранение
+  function getFleetData() {
+    const saved = localStorage.getItem('vak_fleet_data');
+    if (saved) {
+      try { return JSON.parse(saved); } catch(e) {}
+    }
+    return JSON.parse(JSON.stringify(defaultFleet));
+  }
+
+  function saveFleetData(data) {
+    localStorage.setItem('vak_fleet_data', JSON.stringify(data));
+  }
+
+  let fleetData = getFleetData();
+  let isAdmin = false;
+
+  const fleetContainer = document.getElementById('fleet-container');
+  const adminLoginBtn = document.getElementById('admin-login-btn');
+  const adminLogoutBtn = document.getElementById('admin-logout-btn');
+  const adminModal = document.getElementById('admin-modal');
+  const cockpitModal = document.getElementById('cockpit-modal');
+  const cockpitViewer = document.getElementById('cockpit-viewer');
+
+  // Отрисовка карточек
+  function renderFleet() {
+    fleetContainer.innerHTML = '';
+    
+    fleetData.forEach((plane, index) => {
+      const card = document.createElement('div');
+      card.className = 'fleet-card';
+      
+      let statusClass = 'status-ready';
+      if (plane.statusCode === 'flight') statusClass = 'status-flight';
+      if (plane.statusCode === 'maint') statusClass = 'status-maint';
+
+      const cockpitBtnHtml = plane.cockpitFile 
+        ? `<button class="cockpit-btn" onclick="window.openCockpit('${plane.cockpitFile}')">👁️ Вид из кабины</button>` 
+        : '';
+
+      card.innerHTML = `
+        <div class="model-viewer-container">
+          <model-viewer 
+            src="${plane.modelFile}" 
+            alt="${plane.model}"
+            auto-rotate 
+            camera-controls 
+            shadow-intensity="1"
+            environment-image="neutral"
+            exposure="1.0"
+            style="background-color: transparent;">
+          </model-viewer>
+          ${cockpitBtnHtml}
+        </div>
+        <div class="fleet-info">
+          <div class="fleet-reg">${plane.id}</div>
+          <div class="fleet-model">${plane.model}</div>
+          
+          <div class="fleet-status-row">
+            <span style="color: #9aa8b9;">Местоположение:</span>
+            <span style="color: #fff; font-weight: 500;">${plane.location}</span>
+          </div>
+          
+          <div class="fleet-status-row">
+            <span style="color: #9aa8b9;">Статус:</span>
+            <span class="status-badge ${statusClass}">${plane.status}</span>
+          </div>
+
+          <div class="admin-edit-panel ${isAdmin ? 'active' : ''}" id="edit-panel-${index}">
+            <label>Изменить местоположение:</label>
+            <input type="text" id="edit-loc-${index}" value="${plane.location}">
+            
+            <label>Изменить статус:</label>
+            <select id="edit-status-${index}">
+              <option value="ready" ${plane.statusCode === 'ready' ? 'selected' : ''}>Готов к вылету</option>
+              <option value="flight" ${plane.statusCode === 'flight' ? 'selected' : ''}>В рейсе</option>
+              <option value="maint" ${plane.statusCode === 'maint' ? 'selected' : ''}>На ТО</option>
+            </select>
+            
+            <button class="save-btn" onclick="window.savePlaneData(${index})">Сохранить</button>
+          </div>
+        </div>
+      `;
+      fleetContainer.appendChild(card);
+    });
+  }
+
+  // Открытие кабины с идеальными настройками
+  window.openCockpit = function(filePath) {
+    cockpitViewer.src = filePath;
+      
+    // 1. Твои идеальные координаты
+    cockpitViewer.setAttribute('camera-orbit', '180deg 90deg 3m');
+    cockpitViewer.setAttribute('camera-target', '0m 2.2m 108.5m');
+      
+    // 2. Уменьшаем чувствительность вращения (0.5 = 50% от стандартной)
+    cockpitViewer.setAttribute('orbit-sensitivity', '0.2');
+      
+    // 3. ГЛАВНЫЙ ФИКС: Запрещаем сдвигать камеру (панорамировать)
+    cockpitViewer.setAttribute('disable-pan', '');
+      
+    // Отключаем авто-вращение
+    cockpitViewer.removeAttribute('auto-rotate');
+  
+    cockpitModal.style.display = 'flex';
+  };
+
+  // Сохранение
+  window.savePlaneData = function(index) {
+    const newLoc = document.getElementById(`edit-loc-${index}`).value;
+    const newStatus = document.getElementById(`edit-status-${index}`).value;
+    
+    fleetData[index].location = newLoc;
+    fleetData[index].statusCode = newStatus;
+    
+    if (newStatus === 'ready') fleetData[index].status = 'Готов к вылету';
+    if (newStatus === 'flight') fleetData[index].status = 'В рейсе';
+    if (newStatus === 'maint') fleetData[index].status = 'На ТО';
+
+    saveFleetData(fleetData);
+    renderFleet();
+    
+    const btn = document.querySelector(`#edit-panel-${index} .save-btn`);
+    const oldText = btn.textContent;
+    btn.textContent = '✅ Сохранено!';
+    setTimeout(() => { btn.textContent = oldText; }, 2000);
+  };
+
+  // Логика Админа
+  adminLoginBtn.addEventListener('click', () => {
+    adminModal.style.display = 'flex';
+    document.getElementById('admin-password-input').focus();
+  });
+
+  document.getElementById('admin-cancel-btn').addEventListener('click', () => {
+    adminModal.style.display = 'none';
+    document.getElementById('admin-password-input').value = '';
+  });
+
+  document.getElementById('admin-submit-btn').addEventListener('click', () => {
+    const pass = document.getElementById('admin-password-input').value;
+    if (pass === 'super_difficult_password') {
+      isAdmin = true;
+      adminModal.style.display = 'none';
+      document.getElementById('admin-password-input').value = '';
+      
+      adminLoginBtn.style.display = 'none';
+      adminLogoutBtn.style.display = 'inline-block';
+      renderFleet();
+    } else {
+      alert('Неверный пароль!');
+    }
+  });
+
+  adminLogoutBtn.addEventListener('click', () => {
+    isAdmin = false;
+    adminLoginBtn.style.display = 'inline-block';
+    adminLogoutBtn.style.display = 'none';
+    renderFleet();
+  });
+
+  renderFleet();
+})();

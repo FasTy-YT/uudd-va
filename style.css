@@ -62,7 +62,7 @@ body {
 }
 .page.active { display: block; }
 @keyframes fade { from { opacity: 0.3; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-.section-title { font-size: 1.4rem; font-weight: 600; margin-bottom: 1.8rem; color: #fff; display: flex; align-items: center; gap: 0.7rem; }
+.section-title { font-size: 1.4rem; font-weight: 600; margin-bottom: 1.8rem; color: #fff; display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
 .section-title::before { content: ''; display: inline-block; width: 8px; height: 28px; background: #00d2ff; border-radius: 8px; box-shadow: 0 0 12px #00d2ff; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.8rem; margin-top: 1rem; }
 .member-card, .fleet-card {
@@ -79,19 +79,11 @@ body {
   font-size: 2.5rem; font-weight: 300; opacity: 0.8;
   transition: 0.2s; box-shadow: 0 0 15px rgba(0, 210, 255, 0.2);
 }
-.fleet-card .photo-placeholder {
-  width: 140px; height: 100px; border-radius: 18px; background: #1f2a38;
-  border: 2px dashed #00d2ff; font-size: 2rem; line-height: 1;
-  display: flex; align-items: center; justify-content: center;
-  color: #00d2ff; margin-bottom: 1.2rem;
-}
 .member-name { font-size: 1.4rem; font-weight: 600; color: #fff; letter-spacing: -0.01em; margin-bottom: 0.2rem; }
 .member-role { color: #00d2ff; font-weight: 500; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.6px; font-size: 0.85rem; }
 .member-desc { color: #9aa8b9; font-size: 0.95rem; margin-bottom: 0.4rem; max-width: 240px; }
 .badge-row { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-top: 0.9rem; }
 .badge { background: rgba(0, 210, 255, 0.1); border: 1px solid #00d2ff; color: #00d2ff; padding: 0.3rem 1rem; border-radius: 40px; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; }
-.fleet-name { font-size: 1.3rem; font-weight: 600; color: #fff; margin-bottom: 0.25rem; letter-spacing: -0.01em; }
-.fleet-desc { color: #9aa8b9; font-size: 0.9rem; }
 .livery-note { background: rgba(0, 210, 255, 0.07); border: 1px solid rgba(0, 210, 255, 0.25); border-radius: 1.2rem; padding: 1rem 1.4rem; margin-bottom: 1.8rem; font-size: 0.95rem; color: #cbd5e1; display: flex; align-items: flex-start; gap: 0.8rem; line-height: 1.55; }
 .livery-note strong { color: #00d2ff; font-weight: 600; }
 .livery-note .icon { font-size: 1.4rem; line-height: 1; flex-shrink: 0; margin-top: 0.1rem; }
@@ -204,23 +196,238 @@ body {
 #close-3d-btn { position: absolute; top: 80px; right: 20px; background: #ff5a5a; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer; z-index: 20001; box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: background 0.2s; }
 #close-3d-btn:hover { background: #ff8a80; }
 
-@media (max-width: 900px) { .emergency-grid { grid-template-columns: 1fr; } }
-@media (max-width: 700px) {
-  body { padding: 1rem 0.8rem; }
-  .brand { padding: 1rem 1.2rem; border-radius: 1.5rem; }
-  .brand h1 { font-size: 1.15rem; }
-  .brand .badge { display: none; }
-  .logo-icon { width: 34px; height: 34px; font-size: 1.5rem; }
-  .nav-tabs a { padding: 0.6rem 0.7rem; font-size: 0.85rem; min-width: 70px; }
-  .page { padding: 1.5rem 1.2rem; border-radius: 1.8rem; }
-  .card-grid { grid-template-columns: 1fr; }
-  .photo-placeholder { width: 100px; height: 100px; }
-  .hero h2 { font-size: 1.7rem; }
-  .hero p { font-size: 1rem; }
-  #map { height: 450px; }
-  .map-controls input { flex-basis: 100%; }
-  .footer { flex-direction: column; align-items: flex-start; padding: 1rem 1.2rem; }
-  .footer-contacts { gap: 0.8rem; flex-direction: column; align-items: flex-start; }
-  .footer-meta { flex-direction: column; align-items: flex-start; gap: 0.3rem; }
-  #flight-dashboard { width: 100%; right: -100%; }
+/* === МОДАЛЬНОЕ ОКНО АДМИНА === */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center;
+  z-index: 10000;
+}
+.modal-content {
+  background: #121a26; border: 1px solid rgba(0, 210, 255, 0.3);
+  padding: 2rem; border-radius: 16px; width: 300px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+.modal-content h3 { margin-bottom: 1rem; color: #fff; font-size: 1.2rem; }
+.modal-content input {
+  width: 100%; padding: 0.8rem;
+  background: #0b0f17; border: 1px solid #333;
+  color: #fff; border-radius: 8px; margin-bottom: 1.5rem; font-family: inherit;
+}
+.modal-actions { display: flex; gap: 0.5rem; }
+.btn-primary { flex: 1; background: #00d2ff; color: #0b0f17; border: none; padding: 0.6rem; border-radius: 6px; font-weight: 700; cursor: pointer; }
+.btn-secondary { flex: 1; background: transparent; color: #9aa8b9; border: 1px solid #333; padding: 0.6rem; border-radius: 6px; cursor: pointer; }
+
+/* ==================================== */
+/* АВИАПАРК, 3D ВЬЮВЕР И КАБИНА         */
+/* ==================================== */
+
+/* Кнопка админа */
+.admin-btn {
+  background: transparent; border: 1px solid #00d2ff; color: #00d2ff;
+  padding: 0.4rem 1rem; border-radius: 8px; font-size: 0.85rem;
+  cursor: pointer; margin-left: 1rem; transition: all 0.2s;
+  font-family: inherit;
+}
+.admin-btn:hover { background: rgba(0, 210, 255, 0.1); }
+
+/* Карточка самолета */
+.fleet-card {
+  display: flex; flex-direction: column; padding: 0; overflow: hidden; position: relative;
+  background: #121a26; border-radius: 2rem; border: 1px solid rgba(0, 210, 255, 0.1);
+  transition: all 0.25s ease; box-shadow: 0 12px 25px -10px rgba(0, 0, 0, 0.6);
+}
+.fleet-card:hover { border-color: rgba(0, 210, 255, 0.35); box-shadow: 0 20px 30px -12px #000000, 0 0 0 1px rgba(0, 210, 255, 0.2) inset; transform: translateY(-4px); }
+
+/* 3D-вьювер в карточке */
+.model-viewer-container {
+  width: 100%; height: 300px;
+  background: radial-gradient(circle, #1a2332 0%, #0b0f17 100%);
+  border-bottom: 1px solid rgba(0, 210, 255, 0.2);
+  position: relative;
+}
+model-viewer {
+  width: 100%; height: 100%; outline: none; --poster-color: transparent;
+}
+
+/* Инфо-блок */
+.fleet-info {
+  padding: 1.5rem; text-align: left; width: 100%;
+}
+.fleet-reg {
+  font-family: 'JetBrains Mono', monospace; font-size: 1.6rem; font-weight: 800;
+  color: #fff; margin-bottom: 0.2rem; text-shadow: 0 0 10px rgba(0, 210, 255, 0.4);
+}
+.fleet-model {
+  color: #00d2ff; font-size: 0.9rem; font-weight: 600; margin-bottom: 1rem;
+}
+.fleet-status-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 0.5rem; font-size: 0.9rem;
+}
+.status-badge {
+  padding: 0.2rem 0.8rem; border-radius: 20px; font-size: 0.75rem;
+  font-weight: 700; text-transform: uppercase;
+}
+.status-ready { background: rgba(0, 255, 100, 0.15); color: #00ff64; border: 1px solid #00ff64; }
+.status-flight { background: rgba(0, 210, 255, 0.15); color: #00d2ff; border: 1px solid #00d2ff; }
+.status-maint { background: rgba(255, 90, 90, 0.15); color: #ff5a5a; border: 1px solid #ff5a5a; }
+
+/* Админ-панель в карточке */
+.admin-edit-panel {
+  display: none; background: rgba(0, 0, 0, 0.3); border-radius: 12px;
+  padding: 1rem; margin-top: 1rem; border: 1px dashed rgba(0, 210, 255, 0.3);
+}
+.admin-edit-panel.active { display: block; }
+.admin-edit-panel label { font-size: 0.8rem; color: #9aa8b9; display: block; margin-bottom: 0.3rem; }
+.admin-edit-panel input, .admin-edit-panel select {
+  width: 100%; background: #121a26; border: 1px solid rgba(0, 210, 255, 0.2);
+  color: #fff; padding: 0.5rem; border-radius: 6px; margin-bottom: 1rem; font-family: inherit;
+}
+.save-btn {
+  width: 100%; background: #00d2ff; color: #0b0f17; border: none;
+  padding: 0.6rem; border-radius: 6px; font-weight: 700; cursor: pointer;
+}
+.save-btn:hover { background: #66e5ff; }
+
+/* Кнопка "Вид из кабины" */
+.cockpit-btn {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  background: rgba(11, 15, 23, 0.85);
+  border: 1px solid #00d2ff;
+  color: #00d2ff;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: all 0.2s;
+  z-index: 10;
+  font-family: inherit;
+}
+.cockpit-btn:hover {
+  background: #00d2ff;
+  color: #0b0f17;
+  box-shadow: 0 0 15px rgba(0, 210, 255, 0.5);
+}
+
+/* Модальное окно кабины */
+.cockpit-modal {
+  display: none; 
+  position: fixed; 
+  top: 0; left: 0; 
+  width: 100%; height: 100%;
+  background: #05080f; 
+  z-index: 30000; 
+  flex-direction: column;
+}
+.cockpit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: rgba(18, 24, 35, 0.95);
+  border-bottom: 1px solid rgba(0, 210, 255, 0.2);
+  color: #fff;
+  font-weight: 600;
+}
+.cockpit-header button {
+  background: #ff5a5a;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cockpit-header button:hover {
+  background: #ff8a80;
+}
+#cockpit-viewer {
+  width: 100%;
+  height: 100%;
+  background-color: #05080f;
+  cursor: grab;
+}
+#cockpit-viewer:active {
+  cursor: grabbing;
+}
+
+/* Модальное окно входа админа */
+.modal-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0, 0, 0, 0.8); display: flex; align-items: center; justify-content: center;
+  z-index: 10000;
+}
+.modal-content {
+  background: #121a26; border: 1px solid rgba(0, 210, 255, 0.3);
+  padding: 2rem; border-radius: 16px; width: 300px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+.modal-content h3 { margin-bottom: 1rem; color: #fff; font-size: 1.2rem; }
+.modal-content input {
+  width: 100%; padding: 0.8rem;
+  background: #0b0f17; border: 1px solid #333;
+  color: #fff; border-radius: 8px; margin-bottom: 1.5rem; font-family: inherit;
+}
+.modal-actions { display: flex; gap: 0.5rem; }
+.btn-primary { flex: 1; background: #00d2ff; color: #0b0f17; border: none; padding: 0.6rem; border-radius: 6px; font-weight: 700; cursor: pointer; }
+.btn-secondary { flex: 1; background: transparent; color: #9aa8b9; border: 1px solid #333; padding: 0.6rem; border-radius: 6px; cursor: pointer; }
+/* === КНОПКА И ОКНО КАБИНЫ === */
+.cockpit-btn {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  background: rgba(11, 15, 23, 0.85);
+  border: 1px solid #00d2ff;
+  color: #00d2ff;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: all 0.2s;
+  z-index: 10;
+  font-family: inherit;
+}
+.cockpit-btn:hover {
+  background: #00d2ff;
+  color: #0b0f17;
+  box-shadow: 0 0 15px rgba(0, 210, 255, 0.5);
+}
+
+/* Модальное окно кабины */
+.cockpit-modal {
+  display: none; 
+  position: fixed; 
+  top: 0; left: 0; 
+  width: 100%; height: 100%;
+  background: #05080f; 
+  z-index: 30000; 
+  flex-direction: column;
+}
+.cockpit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: rgba(18, 24, 35, 0.95);
+  border-bottom: 1px solid rgba(0, 210, 255, 0.2);
+  color: #fff;
+  font-weight: 600;
+}
+.cockpit-header button {
+  background: #ff5a5a;
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.cockpit-header button:hover {
+  background: #ff8a80;
 }
